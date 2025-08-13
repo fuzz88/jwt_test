@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JWT Login Demo</title>
+    <script>
+        let accessToken = null;
+        let refreshToken = null;
+        let username = null;
+        function log(msg) {
+            const logElem = document.getElementById('log');
+            logElem.value += msg + "\n";
+            logElem.scrollTop = logElem.scrollHeight;
+        }
+        async function login(event) {
+            event.preventDefault();
+            username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            log('Logging in...');
+            const resp = await fetch('/token', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                accessToken = data.access_token;
+                refreshToken = data.refresh_token;
+                log('Login successful! Access token and refresh token received.');
+                log('Access token: ' + accessToken);
+                log('Refresh token: ' + refreshToken);
+            } else {
+                log('Login failed: ' + (await resp.text()));
+            }
+        }
+        async function getProtected() {
+            log('Requesting protected resource...');
+            const resp = await fetch('/', {
+                headers: { 'Authorization': 'Bearer ' + accessToken }
+            });
+            if (resp.ok) {
+                log('Protected resource: ' + (await resp.text()));
+            } else if (resp.status === 401) {
+                log('Access token expired or invalid. Trying refresh...');
+                await refreshAccessToken();
+            } else {
+                log('Error: ' + resp.status);
+            }
+        }
+        async function refreshAccessToken() {
+            if (!refreshToken) {
+                log('No refresh token available. Please login again.');
+                return;
+            }
+            log('Refreshing access token...');
+            const resp = await fetch('/refresh', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `refresh_token=${encodeURIComponent(refreshToken)}`
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                accessToken = data.access_token;
+                log('Access token refreshed! New access token: ' + accessToken);
+            } else {
+                log('Refresh failed: ' + (await resp.text()));
+            }
+        }
+        function clearLog() {
+            document.getElementById('log').value = '';
+        }
+    </script>
+</head>
+<body>
+    <h1>JWT Login Demo</h1>
+    <form onsubmit="login(event)">
+        <label>Username: <input type="text" id="username" value="admin" required></label><br>
+        <label>Password: <input type="password" id="password" value="admin" required></label><br>
+        <button type="submit">Login</button>
+    </form>
+    <button onclick="getProtected()">Get Protected Resource</button>
+    <button onclick="refreshAccessToken()">Refresh Access Token</button>
+    <button onclick="clearLog()">Clear Log</button>
+    <br><br>
+    <textarea id="log" rows="20" cols="80" readonly></textarea>
+</body>
+</html>

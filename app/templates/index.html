@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Welcome</title>
+    <script>
+        async function fetchProtected() {
+            try {
+                const response = await fetch("http://127.0.0.1:8000/", {
+                    method: "GET",
+                    credentials: "include"
+                });
+                const text = await response.text();
+                document.getElementById("result").innerText = text;
+            } catch (e) {
+                document.getElementById("result").innerText = "CORS error or network error: " + e;
+            }
+        }
+    </script>
+</head>
+<body>
+    <h1>Hello, {{ username }}! FastAPI with CORS!</h1>
+    <button onclick="fetchProtected()">Try fetch protected resource (should fail due to CORS)</button>
+    <pre id="result"></pre>
+
+        <h1>Submit Data</h1>
+        <form action="http://127.0.0.1:8000/submit" method="post">
+        <label for="data">Data:</label>
+        <input type="text" id="data" name="data" required>
+        <input type="hidden" name="csrf_token" value="ZDczYjA0YjBlNjk2YjA5NDUyODNkZWZhM2VlZTQ1MzggIC0K">
+        <button type="submit">Submit</button>
+    </form>
+</body>
+</html>

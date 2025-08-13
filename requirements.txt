@@ -1,0 +1,7 @@
+uvicorn[standard]
+fastapi
+pytest
+httpx
+jinja2
+python-multipart
+itsdangerous
